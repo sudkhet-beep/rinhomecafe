@@ -8,21 +8,32 @@
 <style>
   html,body{margin:0;height:100%;background:#FBF7F2;overflow:hidden}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
-  .wait{position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui,sans-serif;color:#8A7C6E}
 </style>
 </head>
 <body>
-<div class="wait">กำลังโหลดเมนู...</div>
+<iframe id="app" title="สั่งอาหาร" allow="clipboard-write; camera"></iframe>
 <script>
-  // ลิงก์ Web app ของร้าน (ลงท้ายด้วย /exec) — ถ้า Deploy ใหม่แล้วลิงก์เปลี่ยน ให้แก้บรรทัดนี้
+  // ===== ใส่ลิงก์เข้าระบบ (Web app ที่ลงท้ายด้วย /exec) ตรงนี้ =====
   var APP_URL = 'https://script.google.com/macros/s/AKfycbxI0yaVWquZNi28mtW6n6GrEbNO33qk4GCbXt7x7tzuxOO4GzwTDqqAfkqrZbDKCiGU/exec';
 
-  // ส่งต่อเลขโต๊ะจาก QR (เช่น ?table=5) เข้าไปในหน้าสั่งอาหาร
-  var f = document.createElement('iframe');
-  f.src = APP_URL + location.search;
-  f.allow = 'clipboard-write; camera';
-  f.title = 'สั่งอาหาร';
-  document.body.appendChild(f);
+  // จำรายการที่ลูกค้าเลือกไว้ในเครื่อง — ออกไปแอปธนาคารแล้วกลับมา รายการเดิมยังอยู่
+  // (ต้องอยู่ก่อนบรรทัดที่เปิดระบบ และรับข้อความจากระบบบน Google เท่านั้น)
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    if (!m || !/^\d+$/.test(m.table)) return;
+    var key = 'rin_draft_' + m.table;
+    try {
+      if (m.rin === 'set') {
+        if (m.data) localStorage.setItem(key, JSON.stringify(m.data)); else localStorage.removeItem(key);
+      } else if (m.rin === 'get') {
+        e.source.postMessage({ rin: 'draft', data: JSON.parse(localStorage.getItem(key) || 'null') }, e.origin);
+      }
+    } catch (err) {}   // เบราว์เซอร์ไม่ให้เก็บข้อมูล → ระบบใช้ตัวสำรองเอง
+  });
+
+  // ส่งต่อเลขโต๊ะจาก QR (เช่น ?table=5) เข้าไปในระบบ — ถ้าไม่มีบรรทัดนี้ ระบบจะไม่รู้ว่าเป็นโต๊ะไหน
+  document.getElementById('app').src = APP_URL + location.search;
 </script>
 </body>
 </html>
